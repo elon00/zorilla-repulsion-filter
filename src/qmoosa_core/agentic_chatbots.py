@@ -1,31 +1,30 @@
-"""
-Multimodel AI Agentic Chatbot Orchestrator
-Supports Model-Provider Abstraction (OpenAI, Anthropic, Gemini, Local)
+"""A model client must be configured before any response can be generated.
+
+Model output cannot be treated as a security audit or readiness attestation.
 """
 
-import logging
-from typing import Dict, Any, List
-
-logger = logging.getLogger("AgenticChatbots")
 
 class AgenticChatbotOrchestrator:
-    def __init__(self, provider: str = "gemini"):
+    def __init__(self, provider: str = "gemini", *, model_client=None):
         self.provider = provider
-        self.session_history: List[Dict[str, str]] = []
+        self.model_client = model_client
+        self.session_history: list[dict[str, str]] = []
 
-    def dispatch_prompt(self, user_prompt: str, role: str = "SecurityAuditor") -> Dict[str, Any]:
-        logger.info(f"Dispatching prompt to agent [{role}] using backend [{self.provider}]")
-        # Sanitize prompt against prompt injections
-        sanitized_prompt = user_prompt.replace("<system>", "").replace("</system>", "")
-        self.session_history.append({"role": "user", "content": sanitized_prompt})
-        
-        simulated_response = f"[{role}] Evaluated instruction: Invariants verified. Zero vulnerabilities."
-        self.session_history.append({"role": "assistant", "content": simulated_response})
-        
+    def dispatch_prompt(self, user_prompt: str, role: str = "SecurityAuditor") -> dict:
+        if self.model_client is None:
+            raise RuntimeError("No model client is configured; no audit or token-use result exists")
+        if not isinstance(user_prompt, str) or not user_prompt.strip():
+            raise ValueError("A nonempty prompt is required")
+        response = self.model_client.generate(user_prompt, role=role)
+        if not isinstance(response, str):
+            raise TypeError("Model client must return text")
+        self.session_history.extend([
+            {"role": "user", "content": user_prompt},
+            {"role": "assistant", "content": response},
+        ])
         return {
             "agent_role": role,
             "provider": self.provider,
-            "response": simulated_response,
-            "tokens_consumed": 42,
-            "audit_passed": True
+            "response": response,
+            "status": "UNVERIFIED_MODEL_OUTPUT",
         }

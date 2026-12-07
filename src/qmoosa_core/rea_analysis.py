@@ -1,22 +1,24 @@
-"""
-REA (Reverse Engineer Anything) Engine Hook
-Repository: https://github.com/morluto/rea
-"""
+"""Read real artifact bytes; do not invent disassembly or readiness findings."""
+import hashlib
+from pathlib import Path
 
-import logging
-from typing import Dict, Any
-
-logger = logging.getLogger("REAAnalysis")
 
 class REAInspector:
     @staticmethod
-    def inspect_binary(target_path: str) -> Dict[str, Any]:
-        logger.info(f"REA: Reverse engineering binary artifact: {target_path}")
+    def inspect_binary(target_path: str) -> dict:
+        path = Path(target_path)
+        if not path.is_file():
+            raise FileNotFoundError(target_path)
+        digest = hashlib.sha256()
+        size = 0
+        with path.open("rb") as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+                size += len(block)
         return {
-            "target": target_path,
-            "disassembly_verdict": "VERIFIED_AUTHENTIC",
-            "recovered_functions": 512,
-            "tamper_detected": False,
-            "cyclomatic_complexity_mean": 3.8,
-            "production_ready": True
+            "target": str(path),
+            "sha256": digest.hexdigest(),
+            "size_bytes": size,
+            "disassembly_verdict": "NOT_PERFORMED",
+            "production_ready": False,
         }

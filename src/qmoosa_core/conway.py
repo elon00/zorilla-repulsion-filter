@@ -3,13 +3,13 @@ Conway Automaton Engine (B3/S23 Deterministic State Transitions & Hashing)
 """
 
 import hashlib
-from typing import List
+
 
 class ConwayAutomaton:
     def __init__(self, width: int = 32, height: int = 32):
         self.width = width
         self.height = height
-        self.grid: List[List[int]] = [[0 for _ in range(width)] for _ in range(height)]
+        self.grid: list[list[int]] = [[0 for _ in range(width)] for _ in range(height)]
         self.generation: int = 0
 
     def spawn_glider(self, x: int = 1, y: int = 1):
@@ -43,4 +43,4 @@ class ConwayAutomaton:
 
     def compute_state_hash(self) -> str:
         serialized = "".join("".join(str(cell) for cell in row) for row in self.grid)
-        return hashlib.sha256(f"CONWAY:{self.generation}:{serialized}".encode("utf-8")).hexdigest()
+        return hashlib.sha256(f"CONWAY:{self.generation}:{serialized}".encode()).hexdigest()
